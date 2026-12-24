@@ -1,0 +1,152 @@
+{% extends "layaway/base.html" %}
+{% block title %}Shop — Nyumba Layaway{% endblock %}
+
+{% block content %}
+<style>
+  .hero-emerald { background: linear-gradient(135deg, #047857 0%, #065f46 100%); border-radius: 20px; color: #fff; }
+  .hero-eyebrow { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #a7f3d0; }
+  .btn-amber-cta { background: #f59e0b; color: #111827; font-weight: 800; border: none; }
+  .btn-amber-cta:hover { background: #d97706; color: #111827; }
+  .btn-hero-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28); font-weight: 700; }
+  .btn-hero-ghost:hover { background: rgba(255,255,255,0.22); color: #fff; }
+  .step-badge { width: 34px; height: 34px; border-radius: 10px; background: #ecfdf5; color: #047857; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+  .step-badge.amber { background: #fef3c7; color: #b45309; }
+  .step-badge.blue { background: #eff6ff; color: #1d4ed8; }
+  .cat-pill { border-radius: 999px; font-weight: 700; padding: 8px 16px; border: 1px solid #e5e7eb; background: #fff; color: #111827; text-decoration: none; white-space: nowrap; }
+  .cat-pill.active { background: #111827; color: #fff; border-color: #111827; }
+  .prod-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; height: 100%; }
+  .prod-media { background: #f3f4f6; padding: 14px; min-height: 165px; position: relative; display: flex; align-items: center; justify-content: center; }
+  .prod-media img { width: 100%; height: 160px; object-fit: contain; padding-top: 28px; }
+  .prod-tag-left, .prod-tag-right { position: absolute; top: 12px; font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+  .prod-tag-left { left: 12px; background: #fff; color: #374151; border: 1px solid #e5e7eb; }
+  .prod-tag-right { right: 12px; background: #dcfce7; color: #166534; }
+  .btn-add-emerald { background: #047857; color: #fff; font-weight: 700; border-radius: 999px; min-height: 46px; }
+  .btn-add-emerald:hover { background: #065f46; color: #fff; }
+</style>
+
+<section class="hero-emerald p-4 mb-3 shadow-sm">
+  <div class="row align-items-center g-3">
+    <div class="col-12 col-lg-8">
+      <div class="hero-eyebrow mb-2">For Rural Homes &amp; Merry-Go-Round (Chama) Groups</div>
+      <h1 class="h2 fw-bold mb-2">Upgrade Your Home. Pay Small-by-Small Until Complete.</h1>
+      <p class="mb-0 opacity-90" style="max-width: 62ch;">
+        Choose kitchenware sets, living room carpets, or curtains. Pay in full today or start with a <strong>20% deposit</strong> and pay at your own pace. Once your balance reaches <strong>KES 0</strong>, we deliver to your area.
+      </p>
+    </div>
+    <div class="col-12 col-lg-4 d-flex flex-column gap-2">
+      <button type="button" class="btn btn-amber-cta py-3" data-bs-toggle="modal" data-bs-target="#balanceModal">Pay Existing Installment &rarr;</button>
+      <a href="#catalog-section" class="btn btn-hero-ghost py-3">See Available Items</a>
+    </div>
+  </div>
+</section>
+
+<section class="row g-3 mb-4">
+  <div class="col-12 col-md-4">
+    <div class="card-soft p-3 h-100 d-flex gap-3 align-items-start">
+      <span class="step-badge">1</span>
+      <div>
+        <div class="fw-bold">Pick Item &amp; Deposit</div>
+        <div class="small text-muted">Pay full amount or start with at least 20% deposit. Get an instant Order Code.</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card-soft p-3 h-100 d-flex gap-3 align-items-start">
+      <span class="step-badge amber">2</span>
+      <div>
+        <div class="fw-bold">Pay Small-by-Small</div>
+        <div class="small text-muted">Check your balance anytime with your phone number and pay installments easily.</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card-soft p-3 h-100 d-flex gap-3 align-items-start">
+      <span class="step-badge blue">3</span>
+      <div>
+        <div class="fw-bold">Delivery on Completion</div>
+        <div class="small text-muted">Once balance is KES 0, your order is marked Ready for Delivery to your village.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="catalog-section">
+  <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+    <h2 class="h4 fw-bold mb-0">Available Household Items</h2>
+    <span class="small text-muted fw-semibold">Showing {{ products|length }} items</span>
+  </div>
+
+  <div class="d-flex gap-2 overflow-auto pb-2 mb-3">
+    {% for cat in categories %}
+      <a href="?category={{ cat }}#catalog-section" class="cat-pill {% if current_category == cat %}active{% endif %}">
+        {% if cat == "All" %}<i class="bi bi-shop me-1"></i>All Items
+        {% elif cat == "Kitchenware" %}<i class="bi bi-cup-hot me-1"></i>Kitchenware
+        {% elif cat == "Carpets" %}<i class="bi bi-grid-3x3 me-1"></i>Carpets
+        {% else %}<i class="bi bi-window me-1"></i>Curtains{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="row g-3">
+    {% for product in products %}
+      <div class="col-12 col-md-6 col-lg-4">
+        <div class="prod-card">
+          <div class="prod-media">
+            <span class="prod-tag-left">{{ product.category }}</span>
+            <span class="prod-tag-right">Easy Layaway</span>
+            {% if product.image %}
+              <img src="{{ product.image.url }}" alt="{{ product.name }}">
+            {% else %}
+              <span class="fw-bold text-secondary fs-5">{{ product.category }}</span>
+            {% endif %}
+          </div>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <h3 class="h6 fw-bold mb-1">{{ product.name }}</h3>
+            <p class="small text-muted mb-3 flex-grow-1">{{ product.description }}</p>
+            <div class="d-flex justify-content-between align-items-end mb-3 pt-2 border-top">
+              <div>
+                <div class="text-uppercase fw-bold text-muted" style="font-size:0.68rem;">Full Price</div>
+                <div class="fw-bold fs-5 text-dark">KES {{ product.price }}</div>
+              </div>
+              <div class="text-end">
+                <div class="text-uppercase fw-bold text-success" style="font-size:0.68rem;">Min. 1st Deposit (20%)</div>
+                <div class="fw-bold fs-6 text-success">KES {{ product.min_deposit }}</div>
+              </div>
+            </div>
+            <form method="post" action="{% url 'add_to_cart' product.id %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-add-emerald w-100">Add to Cart +</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12">
+        <div class="card-soft p-4 text-center text-muted">
+          No items in this category yet. Add products in <a href="{% url 'admin_tracker' %}">Seller &amp; Chama Tracker</a>.
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="modal fade" id="balanceModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 overflow-hidden">
+      <div class="p-3 d-flex justify-content-between align-items-start" style="background:#fef3c7;">
+        <div>
+          <h2 class="h6 fw-bold mb-1">Check Balance &amp; Pay Installment</h2>
+          <p class="small text-muted mb-0">Search using your full Phone Number or Order Code</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="p-3 bg-white">
+        <form method="get" action="{% url 'balance' %}" class="d-flex gap-2">
+          <input type="text" name="q" class="form-control" placeholder="Phone (07...) or Order Code" required>
+          <button type="submit" class="btn btn-dark fw-bold px-3">Find</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

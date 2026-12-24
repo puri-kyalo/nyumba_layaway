@@ -1,0 +1,102 @@
+{% extends "layaway/base.html" %}
+{% block title %}Cart &amp; Checkout — Nyumba Layaway{% endblock %}
+
+{% block content %}
+<div class="card p-3 mb-3 shadow-sm">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h1 class="h5 fw-bold mb-0">🛒 Your Cart</h1>
+    <a href="{% url 'shop' %}" class="btn btn-outline-secondary btn-sm">+ More Items</a>
+  </div>
+
+  {% if items %}
+    {% for item in items %}
+      <div class="d-flex justify-content-between align-items-center py-2 border-bottom gap-2">
+        <div>
+          <div class="fw-bold">{{ item.product.name }}</div>
+          <div class="small text-muted">KES {{ item.product.price }} each</div>
+        </div>
+        <div class="d-flex align-items-center gap-1">
+          <form method="post" action="{% url 'update_cart' item.product.id %}" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="dec">
+            <button class="btn btn-outline-secondary btn-sm" type="submit">−</button>
+          </form>
+          <span class="px-2 fw-bold">{{ item.qty }}</span>
+          <form method="post" action="{% url 'update_cart' item.product.id %}" class="d-inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="inc">
+            <button class="btn btn-outline-secondary btn-sm" type="submit">+</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+    <div class="d-flex justify-content-between pt-3 fw-bold fs-5">
+      <span>Total</span>
+      <span>KES {{ total }}</span>
+    </div>
+  {% else %}
+    <div class="text-center py-4 text-muted">
+      Your cart is empty. <a href="{% url 'shop' %}">Browse items</a>.
+    </div>
+  {% endif %}
+</div>
+
+{% if items %}
+  <div class="card p-3 shadow-sm">
+    <h2 class="h5 fw-bold mb-3">Customer Details &amp; Payment</h2>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="mb-3">
+        <label class="form-label fw-bold">Full Name *</label>
+        {{ form.customer_name }}
+        {% if form.customer_name.errors %}<div class="text-danger small">{{ form.customer_name.errors }}</div>{% endif %}
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-bold">Phone Number (M-Pesa) *</label>
+        {{ form.phone }}
+        {% if form.phone.errors %}<div class="text-danger small">{{ form.phone.errors }}</div>{% endif %}
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-12 col-sm-6">
+          <label class="form-label fw-bold">Village / Drop-off Area *</label>
+          {{ form.village }}
+          {% if form.village.errors %}<div class="text-danger small">{{ form.village.errors }}</div>{% endif %}
+        </div>
+        <div class="col-12 col-sm-6">
+          <label class="form-label fw-bold">Merry-Go-Round / Chama</label>
+          {{ form.chama_name }}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-bold">Payment Option *</label>
+        <div class="list-group">
+          {% for radio in form.payment_plan %}
+            <label class="list-group-item d-flex align-items-center gap-2">
+              {{ radio.tag }}
+              <span>{{ radio.choice_label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-bold">Amount to Pay Today (KES) *</label>
+        {{ form.amount_today }}
+        <div class="form-text text-warning-emphasis fw-semibold">
+          Minimum first deposit (20%): KES {{ min_deposit }} • Total: KES {{ total }}
+        </div>
+        {% if form.amount_today.errors %}<div class="text-danger small">{{ form.amount_today.errors }}</div>{% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-teal w-100">📲 Confirm &amp; Pay via M-Pesa</button>
+    </form>
+  </div>
+{% endif %}
+{% endblock %}

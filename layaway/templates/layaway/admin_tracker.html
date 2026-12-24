@@ -1,0 +1,246 @@
+{% extends "layaway/base.html" %}
+{% block title %}Seller &amp; Chama Layaway Tracker{% endblock %}
+
+{% block content %}
+<div class="card-soft p-3 p-md-4 mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h1 class="h4 fw-bold mb-1">Seller &amp; Chama Layaway Tracker</h1>
+      <p class="text-muted mb-0 small">Track customer balances, group deliveries by village/chama, or log a deposit during an in-person meeting.</p>
+    </div>
+    <button class="btn btn-cart-emerald px-3" type="button" data-bs-toggle="collapse" data-bs-target="#assistedCollapse">
+      + Assisted Meeting Order
+    </button>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3">
+    <div class="card-soft p-3 h-100">
+      <div class="small text-uppercase fw-bold text-muted">Total Orders</div>
+      <div class="fs-3 fw-bold mt-1">{{ total_orders }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card-soft p-3 h-100">
+      <div class="small text-uppercase fw-bold text-muted">Collected So Far</div>
+      <div class="fs-3 fw-bold mt-1 text-success">KES {{ collected }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card-soft p-3 h-100">
+      <div class="small text-uppercase fw-bold text-muted">Pending Balances</div>
+      <div class="fs-3 fw-bold mt-1 text-warning-emphasis">KES {{ pending }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card-soft p-3 h-100">
+      <div class="small text-uppercase fw-bold text-muted">Ready for Delivery</div>
+      <div class="fs-3 fw-bold mt-1 text-primary">{{ ready_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="collapse mb-3" id="assistedCollapse">
+  <div class="card-soft p-3 p-md-4 border-success">
+    <h2 class="h6 fw-bold mb-3">🤝 Log Assisted Chama Order</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="assisted_order">
+      <div class="row g-2">
+        <div class="col-12 col-sm-6"><label class="form-label small fw-bold">Name</label>{{ assisted_form.customer_name }}</div>
+        <div class="col-12 col-sm-6"><label class="form-label small fw-bold">Phone</label>{{ assisted_form.phone }}</div>
+        <div class="col-12 col-sm-6"><label class="form-label small fw-bold">Village</label>{{ assisted_form.village }}</div>
+        <div class="col-12 col-sm-6"><label class="form-label small fw-bold">Chama</label>{{ assisted_form.chama_name }}</div>
+        <div class="col-12 col-sm-6"><label class="form-label small fw-bold">Product</label>{{ assisted_form.product }}</div>
+        <div class="col-6 col-sm-3"><label class="form-label small fw-bold">Qty</label>{{ assisted_form.quantity }}</div>
+        <div class="col-6 col-sm-3"><label class="form-label small fw-bold">Due Date</label>{{ assisted_form.due_date }}</div>
+        <div class="col-12"><label class="form-label small fw-bold">Initial Cash/M-Pesa (KES)</label>{{ assisted_form.initial_payment }}</div>
+      </div>
+      <button type="submit" class="btn btn-cart-emerald w-100 mt-3">Save Assisted Order</button>
+    </form>
+  </div>
+</div>
+
+<div class="card-soft p-3 mb-3">
+  <form method="get" id="trackerFilterForm" class="row g-2 align-items-end">
+    <input type="hidden" name="area" id="areaInput" value="{{ area_filter }}">
+    <input type="hidden" name="chama" id="chamaInput" value="{{ chama_filter }}">
+    <input type="hidden" name="status" id="statusInput" value="{{ status_filter }}">
+
+    <!-- Village / Area Dropdown -->
+    <div class="col-12 col-md-4">
+      <label class="form-label small fw-bold text-muted">Filter by Village / Area</label>
+      <div class="dropdown w-100">
+        <button class="btn btn-outline-secondary bg-white text-dark w-100 d-flex justify-content-between align-items-center dropdown-toggle"
+                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span id="areaLabel">{% if area_filter and area_filter != "All" %}{{ area_filter }}{% else %}All Villages / Areas{% endif %}</span>
+        </button>
+        <ul class="dropdown-menu w-100 shadow-sm" style="max-height: 260px; overflow-y: auto;">
+          <li>
+            <button type="button" class="dropdown-item {% if area_filter == 'All' %}active{% endif %}"
+                    onclick="selectFilter('area', 'All', 'All Villages / Areas')">
+              All Villages / Areas
+            </button>
+          </li>
+          {% for village in villages %}
+            <li>
+              <button type="button" class="dropdown-item {% if area_filter == village %}active{% endif %}"
+                      onclick="selectFilter('area', '{{ village|escapejs }}', '{{ village|escapejs }}')">
+                {{ village }}
+              </button>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Chama Group Dropdown -->
+    <div class="col-12 col-md-4">
+      <label class="form-label small fw-bold text-muted">Filter by Chama Group</label>
+      <div class="dropdown w-100">
+        <button class="btn btn-outline-secondary bg-white text-dark w-100 d-flex justify-content-between align-items-center dropdown-toggle"
+                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span id="chamaLabel">{% if chama_filter and chama_filter != "All" %}{{ chama_filter }}{% else %}All Chama Groups{% endif %}</span>
+        </button>
+        <ul class="dropdown-menu w-100 shadow-sm" style="max-height: 260px; overflow-y: auto;">
+          <li>
+            <button type="button" class="dropdown-item {% if chama_filter == 'All' %}active{% endif %}"
+                    onclick="selectFilter('chama', 'All', 'All Chama Groups')">
+              All Chama Groups
+            </button>
+          </li>
+          {% for chama in chamas %}
+            <li>
+              <button type="button" class="dropdown-item {% if chama_filter == chama %}active{% endif %}"
+                      onclick="selectFilter('chama', '{{ chama|escapejs }}', '{{ chama|escapejs }}')">
+                {{ chama }}
+              </button>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Status Dropdown + Reset -->
+    <div class="col-12 col-md-4">
+      <label class="form-label small fw-bold text-muted">Filter by Payment Status</label>
+      <div class="d-flex gap-2">
+        <div class="dropdown flex-grow-1">
+          <button class="btn btn-outline-secondary bg-white text-dark w-100 d-flex justify-content-between align-items-center dropdown-toggle"
+                  type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span id="statusLabel">
+              {% if status_filter == "in_progress" %}In Progress
+              {% elif status_filter == "ready_for_delivery" %}Ready for Delivery
+              {% elif status_filter == "delivered" %}Delivered
+              {% else %}All Statuses{% endif %}
+            </span>
+          </button>
+          <ul class="dropdown-menu w-100 shadow-sm">
+            <li><button type="button" class="dropdown-item {% if status_filter == 'All' %}active{% endif %}" onclick="selectFilter('status', 'All', 'All Statuses')">All Statuses</button></li>
+            <li><button type="button" class="dropdown-item {% if status_filter == 'in_progress' %}active{% endif %}" onclick="selectFilter('status', 'in_progress', 'In Progress')">In Progress</button></li>
+            <li><button type="button" class="dropdown-item {% if status_filter == 'ready_for_delivery' %}active{% endif %}" onclick="selectFilter('status', 'ready_for_delivery', 'Ready for Delivery')">Ready for Delivery</button></li>
+            <li><button type="button" class="dropdown-item {% if status_filter == 'delivered' %}active{% endif %}" onclick="selectFilter('status', 'delivered', 'Delivered')">Delivered</button></li>
+          </ul>
+        </div>
+        <a href="{% url 'admin_tracker' %}" class="btn btn-outline-secondary bg-white px-3 d-flex align-items-center">Reset</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+  function selectFilter(field, value, label) {
+    document.getElementById(field + "Input").value = value;
+    document.getElementById(field + "Label").textContent = label;
+    document.getElementById("trackerFilterForm").submit();
+  }
+</script>
+
+{% for order in orders %}
+  <div class="card-soft p-3 p-md-4 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <strong class="fs-6">{{ order.code }}</strong>
+          <span class="fw-bold">{{ order.customer_name }}</span>
+          <span class="text-muted small">({{ order.phone }})</span>
+          <span class="badge rounded-pill {% if order.status == 'delivered' %}text-bg-primary{% elif order.status == 'ready_for_delivery' %}text-bg-info text-dark{% else %}text-bg-warning text-dark{% endif %}">
+            {{ order.get_status_display }}
+          </span>
+        </div>
+        <div class="small text-muted mt-1">Area: {{ order.village }} • Chama: {{ order.chama_name }}</div>
+      </div>
+
+      <button class="btn btn-outline-secondary btn-sm bg-white" type="button" data-bs-toggle="collapse" data-bs-target="#pay-{{ order.code }}">
+        Open / Log Payment
+      </button>
+    </div>
+
+    <div class="bg-light border rounded-3 px-3 py-2 small fw-semibold mb-3">
+      {{ order.quantity }}× {{ order.product.name }}
+    </div>
+
+    <div class="row g-2">
+      <div class="col-12 col-sm-4">
+        <div class="metric-box">
+          <div class="small text-muted">Total</div>
+          <div class="fw-bold fs-5">KES {{ order.total_amount }}</div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-4">
+        <div class="metric-box paid">
+          <div class="small">Paid ({{ order.progress_percent }}%)</div>
+          <div class="fw-bold fs-5">KES {{ order.amount_paid }}</div>
+        </div>
+      </div>
+      <div class="col-12 col-sm-4">
+        <div class="metric-box due">
+          <div class="small">Balance Due</div>
+          <div class="fw-bold fs-5">KES {{ order.balance_remaining }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="collapse mt-3" id="pay-{{ order.code }}">
+      <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+        {% if order.balance_remaining > 0 %}
+          <form method="post" action="{% url 'manual_payment' order.code %}" class="d-flex gap-2">
+            {% csrf_token %}
+            <input type="number" name="amount" min="50" step="50" max="{{ order.balance_remaining }}" class="form-control" style="width:160px;" placeholder="KES amount" required>
+            <button type="submit" class="btn btn-cart-emerald">+ Log Cash</button>
+          </form>
+        {% endif %}
+        {% if order.status == "ready_for_delivery" %}
+          <form method="post" action="{% url 'mark_delivered' order.code %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success fw-bold">✓ Mark Delivered</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% empty %}
+  <div class="card-soft p-4 text-center text-muted mb-3">No orders match your filter.</div>
+{% endfor %}
+
+<div class="card-soft p-3 p-md-4 mt-3">
+  <h2 class="h6 fw-bold mb-3">➕ Add New Product</h2>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="hidden" name="form_type" value="add_product">
+    <div class="row g-2">
+      <div class="col-12 col-sm-6"><label class="form-label small fw-bold">Name</label>{{ product_form.name }}</div>
+      <div class="col-12 col-sm-6"><label class="form-label small fw-bold">Category</label>{{ product_form.category }}</div>
+      <div class="col-12 col-sm-6"><label class="form-label small fw-bold">Price (KES)</label>{{ product_form.price }}</div>
+      <div class="col-12 col-sm-6"><label class="form-label small fw-bold">Image</label>{{ product_form.image }}</div>
+      <div class="col-12"><label class="form-label small fw-bold">Description</label>{{ product_form.description }}</div>
+    </div>
+    <div class="form-check mt-2">
+      {{ product_form.is_available }}
+      <label class="form-check-label small">Available in store</label>
+    </div>
+    <button type="submit" class="btn btn-cart-emerald w-100 mt-3">Add Product</button>
+  </form>
+</div>
+{% endblock %}
